@@ -3,22 +3,32 @@
 ## Overview
 Posts images of the Advent of Code Leaderboard to a channel daily via a Discord webhook. The daily leaderboard is ordered by the time taken to solve Part 2 and Part 1. The overall leaderboard is ordered by local score.
 
-Hosted via **AWS Lambda**.
+Hosted via **AWS Lambda**. Deployment is configured via **Terraform**.
 
-## Setup
-### Setting up `.env`
-`TEST_MODE` can be set to `True` or `False`. If `True`, leaderboard data is received via a local `JSON` file; otherwise, a request is made to the Advent of Code API.
+## Deployment
 
-`SESSION_COOKIE` is the cookie from accessing the Advent of Code website.
-> Note: `SESSION_COOKIE` typically expires after a month, but that should be long enough for Advent of Code (December)
-
-`PRIVATE_LEADERBOARD_CODE` is the prefix of the leaderboard join code. For example, if your join code is `#####-ABCDEF`, the `PRIVATE_LEADERBOARD_CODE` is `#####`.
-
-`WEBHOOK_URL` is the Discord webhook url for the channel.
-
-### Installing packages
+1. Configure AWS credentials
 ```console
-pip install -r requirements.txt
+$ aws login
+```
+
+2. Package source
+```console
+$ sh build.sh
+```
+
+3. Apply Terraform
+```console
+$ cd terraform/
+terraform $ terraform apply
+```
+
+See [README](source/README.md) for information on configuring environment variables.
+
+## Clean-up
+```console
+$ cd terraform/
+terraform $ terraform destroy
 ```
 
 ## Image Preview
