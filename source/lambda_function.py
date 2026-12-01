@@ -1,11 +1,13 @@
+import asyncio
 import json
 from datetime import datetime, timezone
+import aiohttp
 import requests
 
 from PIL import Image, ImageDraw, ImageFont
 import io
 
-from discord import SyncWebhook, File
+from discord import Webhook, File, MediaGalleryItem, ui
 
 import os
 from dotenv import load_dotenv
@@ -16,6 +18,7 @@ TEST_MODE = os.getenv("TEST_MODE") == "True"
 SESSION_COOKIE = os.getenv("SESSION_COOKIE", "")
 PRIVATE_LEADERBOARD_CODE = os.getenv("PRIVATE_LEADERBOARD_CODE")
 WEBHOOK_URL = os.getenv("WEBHOOK_URL", "")
+FOOTER_TEXT = os.getenv("FOOTER_TEXT", "")
 
 # Setup image parameters
 FONT_WIDTH = 8
@@ -222,6 +225,35 @@ def generate_day_leaderboard(members):
     
     return image
 
+# Discord Views
+class Container(ui.Container):
+    def __init__(self, leaderboard_files: list[File]):
+        super().__init__()
+        self.add_item(ui.TextDisplay(f"# Day {DAY}"))
+        self.add_item(ui.Separator())
+        for leaderboard_file in leaderboard_files:
+            self.add_item(
+                ui.MediaGallery(
+                    MediaGalleryItem(leaderboard_file)
+                )
+            )
+        if FOOTER_TEXT:
+            self.add_item(ui.Separator())
+            self.add_item(ui.TextDisplay(FOOTER_TEXT))
+
+class View(ui.LayoutView):
+    def __init__(self, leaderboard_files: list[File]):
+        super().__init__()
+        self.add_item(Container(leaderboard_files))
+
+async def send_webhook(leaderboard_files):
+    async with aiohttp.ClientSession() as session:
+        wh = Webhook.from_url(
+            WEBHOOK_URL,
+            session=session
+        )
+        await wh.send(view=View(leaderboard_files), files=leaderboard_files)
+
 # AWS Lambda Function
 def lambda_handler(event, context):
     # Get data depending on TEST_MODE
@@ -247,14 +279,15 @@ def lambda_handler(event, context):
     overall_leaderboard = generate_overall_leaderboard(members)
 
     # Send to webhook
-    wh = SyncWebhook.from_url(WEBHOOK_URL)
-
     with io.BytesIO() as day_image_binary:
         day_leaderboard.save(day_image_binary, 'PNG')
         day_image_binary.seek(0)
-        wh.send(username='Advent of Code Leaderboard', file=File(fp=day_image_binary, filename=f'day{DAY}_leaderboard.png'))
+        day_image_file = File(fp=day_image_binary, filename=f'day{DAY}_leaderboard.png')
 
     with io.BytesIO() as overall_image_binary:
         overall_leaderboard.save(overall_image_binary, 'PNG')
         overall_image_binary.seek(0)
-        wh.send(username='Advent of Code Leaderboard', file=File(fp=overall_image_binary, filename=f'day{DAY}_overall.png'))
+        overall_image_file = File(fp=overall_image_binary, filename=f'day{DAY}_overall.png')
+    leaderboard_files = [day_image_file, overall_image_file]
+
+    asyncio.run(send_webhook(leaderboard_files))

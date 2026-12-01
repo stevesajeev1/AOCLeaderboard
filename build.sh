@@ -10,7 +10,12 @@ echo "Creating build directory..."
 mkdir build
 
 echo "Installing dependencies..."
-pip install -r source/requirements.txt -t build/
+MSYS_NO_PATHCONV=1 docker run --rm \
+    --platform linux/amd64 \
+    --entrypoint /bin/sh \
+    -v "$PWD:/var/task" \
+    public.ecr.aws/lambda/python:3.12 \
+    -c "pip install -r source/requirements.txt -t build/"
 
 echo "Copying source files..."
 cp source/.env source/*.py source/*.ttf source/*.json build/
