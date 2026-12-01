@@ -9,6 +9,8 @@
 
 `WEBHOOK_URL` is the Discord webhook url for the channel.
 
+`FOOTER_TEXT` is additional footer text that is optionally sent after the leaderboard. 
+
 ### Installing packages
 ```console
 source $ pip install -r requirements.txt
